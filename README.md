@@ -10,7 +10,7 @@ ASUS Chromebox 3（**CN65** / HWID `TEEMO*` / coreboot 板名 `fizz`）从 **MrC
 |---|---|
 | 设备 | ASUS Chromebox 3 CN65，Intel i7-8550U / UHD 620（Kaby Lake） |
 | 官方设备库映射 | `["TEEMO*"]="ASUS Chromebox 3 [CN65]\|KBL\|fizz\|isCbox\|"` |
-| 固件 | `cn65-upload/firmware/coreboot_edk2-fizz-mrchromebox_20261220.rom`（16 MB，MrChromebox-2612.0，2026-12-20，本仓库附带） |
+| 固件 | `cn65-upload/firmware/coreboot_edk2-fizz-mrchromebox_20261220.rom`（16 MB，MrChromebox-2612.0，2026-12-20，本仓库附带；完整离线环境见 `cn65-upload/cn65-offline/`） |
 | 固件 SHA1 | `d7754b12b37ec6fbb705ed8e0d5f24dc8aeb7337` |
 | 自定义开机 Logo | `cn65-upload/logos/AppleLogo.bmp`、`cn65-upload/logos/RMLogo.bmp`（640×480×24 BMP3，921,654 B）；刷完 BIOS 后在 **Boot Splash Settings** 内直接导入，见 [docs/CUSTOM-LOGO.md](cn65-upload/docs/CUSTOM-LOGO.md) |
 | 刷机成功参考图 | [screenshots/BIOS-2612.0-setup.png](cn65-upload/screenshots/BIOS-2612.0-setup.png)（2048×1536，edk2 Firmware Setup 实机界面） |
@@ -24,17 +24,19 @@ ASUS Chromebox 3（**CN65** / HWID `TEEMO*` / coreboot 板名 `fizz`）从 **MrC
 
 本方案把三处联网点全部拆掉：
 
-1. 把官方 6 个脚本放在同一目录并建空 `.git/`，触发 `Use local sources? [y/N]` → `y`
+1. 把官方 6 个脚本放在同一目录并建空 `.git/`，触发 `Use local sources? [y/N]` → `y`（Git 无法提交嵌套 `.git`，`offline-flash.sh` 会自动 `mkdir -p .git`）
 2. 预置 `/tmp/flashrom`、`/tmp/cbfstool`、`/tmp/gbb_utility`（官方静态工具），跳过工具下载
 3. 菜单选 `4) Flash Custom Firmware → 1) Flash from local filesystem`，指定本地 ROM，而不是 `1) Install/Update UEFI (Full ROM)`
 
-另外，Ubuntu 26.04.1 Desktop Live **默认不带 curl**（官方 manifest 只有 wget 1.25.0）。`firmware-util.sh` 第 57 行仍会无条件调用一次 curl 探测官网，因此 `cn65-upload/scripts/offline-flash.sh` 在检测到系统无 curl 时，于 `/tmp/offline-bin/curl` 安装一个静默占位程序并返回 22，避免 `curl: command not found`，同时阻止任何意外联网下载。占位程序必须放 `/tmp` 而非 FAT32 U 盘——vfat 的 `showexec` 会让无扩展名文件不可执行。
+另外，Ubuntu 26.04.1 Desktop Live **默认不带 curl**（官方 manifest 只有 wget 1.25.0）。`firmware-util.sh` 第 57 行仍会无条件调用一次 curl 探测官网，因此 `cn65-upload/cn65-offline/offline-flash.sh` 在检测到系统无 curl 时，于 `/tmp/offline-bin/curl` 安装一个静默占位程序并返回 22，避免 `curl: command not found`，同时阻止任何意外联网下载。占位程序必须放 `/tmp` 而非 FAT32 U 盘——vfat 的 `showexec` 会让无扩展名文件不可执行。
 
 **不要执行 `sudo apt update` 或 `sudo apt install -y curl`。** 离线时必然失败。
 
 ## 快速开始
 
 单 U 盘布局：分区 1–3 为 Ubuntu 26.04.1 Live ISO（含 EFI ESP），分区 4 为 FAT32 卷标 `CN65OFFLINE`，存放 `cn65-offline/`。
+
+仓库内的**完整离线运行环境**在 [`cn65-upload/cn65-offline/`](cn65-upload/cn65-offline/)（官方 6 个脚本、3 个静态工具包、`offline-flash.sh`），16 MB ROM 在 [`cn65-upload/firmware/`](cn65-upload/firmware/)。把这两个目录**同级**拷到 U 盘 `CN65OFFLINE` 卷下（即 `/media/ubuntu/CN65OFFLINE/cn65-offline/` 与 `/media/ubuntu/CN65OFFLINE/firmware/`）；`offline-flash.sh` 会自动把 ROM 从 `../firmware/` 复制到 `cn65-offline/` 并创建 `.git/`。
 
 1. CN65 插 U 盘开机按 `ESC` 进 edk2 Boot Manager，**先关 Secure Boot**，再选 USB 启动
 2. 选 **Try Ubuntu**（试用，不安装）
