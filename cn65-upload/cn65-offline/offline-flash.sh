@@ -16,9 +16,16 @@ for pair in "flashrom:flashrom_ups_int_20260927.tar.gz" "cbfstool:cbfstool.tar.g
   echo "    /tmp/$name ready"
 done
 
-if [ ! -f "$DIR/coreboot_edk2-fizz-mrchromebox_20261220.rom" ]; then
-  echo "ERROR: firmware ROM missing in $DIR" >&2
-  exit 1
+ROM="coreboot_edk2-fizz-mrchromebox_20261220.rom"
+if [ ! -f "$DIR/$ROM" ]; then
+  # Repo stores a single ROM copy in ../firmware/; stage it next to the scripts.
+  if [ -f "$DIR/../firmware/$ROM" ]; then
+    cp "$DIR/../firmware/$ROM" "$DIR/$ROM"
+    echo "    staged $ROM from ../firmware/"
+  else
+    echo "ERROR: firmware ROM missing in $DIR (and ../firmware/$ROM)" >&2
+    exit 1
+  fi
 fi
 
 # Ubuntu 26.04 Desktop Live ships wget but NOT curl.
